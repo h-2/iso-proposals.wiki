@@ -46,7 +46,7 @@ And they improve the teachability and learnability of views in general, because 
 
 ## Impact on the Standard
 
-This proposal only includes changes to
+This proposal includes changes to
 
   * the current draft standard
   * [P1035](https://wg21.link/p1035) (most of it currently @ LWG)
