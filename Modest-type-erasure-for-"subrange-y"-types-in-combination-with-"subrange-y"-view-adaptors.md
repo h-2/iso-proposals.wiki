@@ -10,7 +10,7 @@
 ## Introduction
 
 The current draft standard introduces many range adaptor objects [24.7].
-Upon invocation, most of these return a type that is specified together with the adaptor, e.g. view::take returns a specialization of ranges::take_view.
+Upon invocation, most of these return a type that is specified together with the adaptor, e.g. `view::take` returns a specialization of `ranges::take_view`.
 Chaining multiple adaptors thus leads to an increasingly nested type.
 This proposal suggests avoiding nested return types where this is *reasonable*.
 
