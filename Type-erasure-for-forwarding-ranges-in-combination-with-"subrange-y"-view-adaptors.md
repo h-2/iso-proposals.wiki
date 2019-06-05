@@ -108,9 +108,9 @@ Changes to `view::take` (24.7.6.4):
 ```diff
  The name view::take denotes a range adaptor object.
 - For some subexpressions E and F, the expression view::take(E, F) is expression-equivalent to take_­view{E, F}.
-+ Let E and F be expressions, and let T be decltype((E)).
++ Let E and F be expressions, and let T be remove_cvref_t<decltype((E))>.
 + Then the expression view::take(E, F) is expression-equivalent to:
-+ - remove_cvref_t<T>{ranges::subrange{ranges::begin(E), ranges::begin(E) + min<iter_­difference_­t<iterator_t<T>>>(ranges::size(E), F)}} if that is well-formed and T models forwarding-range.
++ - T{ranges::subrange{ranges::begin(E), ranges::begin(E) + min<iter_­difference_­t<iterator_t<decltype((E))>>>(ranges::size(E), F)}} if that is well-formed and T models forwarding-range.
 + - ranges::take_­view{E, F} if that is well-formed.
 + - Otherwise view::take(E, F) is ill-formed.
 ```
@@ -120,9 +120,9 @@ Changes to `view::drop` (§4 of [P1035](https://wg21.link/p1035))
 ```diff
  The name view::drop denotes a range adaptor object. 
 - For some subexpressions E and F, the expression view::drop(E, F) is expression-equivalent to drop_­view{E, F}.
-+ Let E and F be expressions, and let T be decltype((E)).
++ Let E and F be expressions, and let T be remove_cvref_t<decltype((E))>.
 + Then, the expression view::drop(E, F) is expression-equivalent to:
-+ - remove_cvref_t<T>{ranges::subrange{ranges::begin(E) + min<iter_­difference_­t<iterator_t<T>>>(ranges::size(E), F), ranges::end(E)}} if that is well-formed and T models forwarding-range.
++ - T{ranges::subrange{ranges::begin(E) + min<iter_­difference_­t<iterator_t<decltype((E))>>>(ranges::size(E), F), ranges::end(E)}} if that is well-formed and T models forwarding-range.
 + - ranges::drop_­view{E, F} if that is well-formed.
 + - Otherwise view::drop(E, F) is ill-formed.
 ```
