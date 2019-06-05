@@ -33,7 +33,7 @@ ranges::take_view<ranges::drop_view<ranges::take_view<ranges::drop_view<span<int
 Although in fact it could just be `span<int, dynamic_extent>`, i.e. the same as the original type of `s`.
 This is also true for other input types that are "subrange-y" and it would feel natural to preserve the original type if only the size of the "subrange" is changed, i.e. `s | view::drop(1) | view::take(3)` should be equivalent to `s.subspan(1, 3)` if `s` is a `span`.
 
-We propose that `view::drop` and `view::take` return a range of the same type as the input type and not return a nested type if the input is one of
+We propose that `view::drop` and `view::take` return a range of the same type as the input type and not return a nested type if the input is a *forwarding-range* that can be constructed from a `ranges::subrange` over its own iterator and sentinel types. This includes:
   * a `span` of dynamic extent;
   * a `basic_string_view`;
   * a `ranges::subrange` that models `ranges::RandomAccessRange` and `ranges::SizedRange`
@@ -50,6 +50,11 @@ This proposal includes changes to
 
   * the current draft standard
   * [P1035](https://wg21.link/p1035) (most of it currently @ LWG)
+
+The currently proposed wording changes depends on the following proposals:
+
+  * [P1391](https://wg21.link/p1391) Range constructor for `std::string_view`
+  * [P1394](https://wg21.link/p1394) Range constructor for `std::span`
 
 All proposed changes are library changes and none of the proposed changes
 affect the published international standard.
@@ -103,36 +108,32 @@ Changes to `view::take` (24.7.6.4):
 ```diff
  The name view::take denotes a range adaptor object.
 - For some subexpressions E and F, the expression view::take(E, F) is expression-equivalent to take_­view{E, F}.
-+ Let E and F be expressions, and let T be decay_­t<decltype((E))>.
++ Let E and F be expressions, and let T be decltype((E)).
 + Then the expression view::take(E, F) is expression-equivalent to:
-+ - If T is a specialization of basic_string_view and decltype((F)) models ConvertibleTo<typename T::size_type>, equivalent to E.substr(0, min<typename T::size_type>(E.size(), F)).
-+ - If T is span<range_value_t<T>>, dynamic_extent> and decltype((F)) models ConvertibleTo<size_t>, equivalent to E.first(min<size_t>(E.size(), F)).
-+ - If T is a specialization of ranges::subrange, T models ranges::RandomAccessRange, T models ranges::SizedRange and decltype((F)) models ConvertibleTo<iter_­difference_­t<iterator_t<T>>>, equivalent to ranges::subrange{ranges::begin(E), ranges::begin(E) + min<iter_­difference_­t<iterator_t<T>>>(ranges::size(E), F)}.
-+ - If decltype((E)) models ranges::Range and F is implicitly convertible to iter_difference_t<iterator_t<decltype((E))>>, equivalent to ranges::take_­view{E, F}.
++ - remove_cvref_t<T>{ranges::subrange{ranges::begin(E), ranges::begin(E) + min<iter_­difference_­t<iterator_t<T>>>(ranges::size(E), F)}} if that is well-formed and T models forwarding-range.
++ - ranges::take_­view{E, F} if that is well-formed.
 + - Otherwise view::take(E, F) is ill-formed.
 ```
 
 Changes to `view::drop` (§4 of [P1035](https://wg21.link/p1035))
 
 ```diff
- The name view::drop denotes a range adaptor object.
--Let E and F be expressions such that type T is decltype((E)). Then, the expression view::drop(E, F) is expression-equivalent to:
-+ Let E and F be expressions, and let T be decay_­t<decltype((E))>.
-+ Then the expression view::drop(E, F) is expression-equivalent to:
-+  - If T is a specialization of basic_string_view and decltype((F)) models ConvertibleTo<typename T::size_type>, equivalent to E.substr(min<typename T::size_type>(E.size(), F), E.size()).
-+  - If T is span<range_value_t<T>>, dynamic_extent> and decltype((F)) models ConvertibleTo<size_t>, equivalent to E.subspan(min<size_t>(E.size(), F)).
-+  - If T is a specialization of ranges::subrange, T models ranges::RandomAccessRange, T models ranges::SizedRange and decltype((F)) models ConvertibleTo<iter_­difference_­t<iterator_t<T>>>, equivalent to ranges::subrange{ranges::begin(E) + min<iter_­difference_­t<iterator_t<T>>>(ranges::size(E), F), ranges::end(E)}.
-- - drop_view{E, F} if T models InputRange and F is implicitly convertible to iter_difference_t<iterator_t<T>>.
-+ - If decltype((E)) models ranges::InputRange and F is implicitly convertible to iter_difference_t<iterator_t<decltype((E))>>, equivalent to drop_view{E, F}.
- - Otherwise view::drop(E, F) is ill-formed.
+ The name view::drop denotes a range adaptor object. 
+- For some subexpressions E and F, the expression view::drop(E, F) is expression-equivalent to drop_­view{E, F}.
++ Let E and F be expressions, and let T be decltype((E)).
++ Then, the expression view::drop(E, F) is expression-equivalent to:
++ - remove_cvref_t<T>{ranges::subrange{ranges::begin(E) + min<iter_­difference_­t<iterator_t<T>>>(ranges::size(E), F), ranges::end(E)}} if that is well-formed and T models forwarding-range.
++ - ranges::drop_­view{E, F} if that is well-formed.
++ - Otherwise view::drop(E, F) is ill-formed.
 ```
-
 
 ## Acknowledgements
 
-Thanks to Casey Carter for early feedback on the proposal.
+Thanks to Casey Carter, Eric Niebler and Barry Revzin for feedback on the proposal.
 
 ## References
 
   * [P1252](https://wg21.link/P1252) Input range adaptors
   * [P1035](https://wg21.link/p1035) Ranges Design Cleanup
+  * [P1391](https://wg21.link/p1391) Range constructor for `std::string_view`
+  * [P1394](https://wg21.link/p1394) Range constructor for `std::span`
