@@ -1,0 +1,1 @@
+moved to https://github.com/h-2/iso-proposals/wiki/Type-erasure-for-forwarding-ranges-in-combination-with-%22subrange-y%22-view-adaptors
