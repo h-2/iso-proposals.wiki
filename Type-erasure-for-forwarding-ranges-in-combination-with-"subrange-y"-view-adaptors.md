@@ -33,7 +33,7 @@ ranges::take_view<ranges::drop_view<ranges::take_view<ranges::drop_view<span<int
 Although in fact it could just be `span<int, dynamic_extent>`, i.e. the same as the original type of `s`.
 This is also true for other input types that are "subrange-y" and it would feel natural to preserve the original type if only the size of the "subrange" is changed, i.e. `s | view::drop(1) | view::take(3)` should be equivalent to `s.subspan(1, 3)` if `s` is a `span`.
 
-We propose that `view::drop` and `view::take` return a range of the same type as the input type and not return a nested type if the input is a *forwarding-range* that can be constructed from a `ranges::subrange` over its own iterator and sentinel types. This includes:
+We propose that `view::drop` and `view::take` return a range of the same type as the input type and not return a nested type if the input is a *forwarding-range* that can be constructed from a `ranges::subrange` over its own adjusted iterator and sentinel. This includes:
   * a `span` of dynamic extent;
   * a `basic_string_view`;
   * a `ranges::subrange` that models `ranges::RandomAccessRange` and `ranges::SizedRange`
