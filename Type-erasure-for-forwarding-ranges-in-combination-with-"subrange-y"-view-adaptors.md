@@ -2,10 +2,10 @@
 | Foo               | Bar                                               |
 |-------------------|---------------------------------------------------|
 | Document Number:  | tba                                               |
-| Date:             | 2019-06-04                                        |
+| Date:             | 2019-06-12                                        |
 | Project:          | Programming Language C++, Library Working Group   |
 | Reply-To:         | Hannes Hauswedell (h2 AT fsfe.org)                |
-
+| Audience:         | LEWG                                              |
 
 ## Introduction
 
