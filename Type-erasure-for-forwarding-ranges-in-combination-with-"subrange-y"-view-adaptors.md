@@ -9,10 +9,7 @@
 
 ## Introduction
 
-The current draft standard introduces many range adaptor objects [24.7].
-Upon invocation, most of these return a type that is specified together with the adaptor, e.g. `view::take` returns a specialization of `ranges::take_view`.
-Chaining multiple adaptors thus leads to an increasingly nested type.
-This proposal suggests avoiding nested return types where this it is possible by preserving the input type and only changing the "bounds".
+The current draft standard introduces many range adaptor objects [24.7]. Upon invocation, most of these return a type that is specified together with the adaptor, e.g. `view::take` returns a specialization of `ranges::take_view`. Chaining multiple adaptors thus leads to an increasingly nested type. This proposal suggests avoiding nested return types when the input is a view that already represents a "subrange" and it suffices to change the "bounds".
 
 ## Motivation and Scope
 
@@ -30,19 +27,16 @@ The type of `v` will be something similar to
 ranges::take_view<ranges::drop_view<ranges::take_view<ranges::drop_view<span<int, dynamic_extent> > > > >
 ```
 
-Although in fact it could just be `span<int, dynamic_extent>`, i.e. the same as the original type of `s`.
-This is also true for other input types that are "subrange-y" and it would feel natural to preserve the original type if only the size of the "subrange" is changed, i.e. `s | view::drop(1) | view::take(3)` should be equivalent to `s.subspan(1, 3)` if `s` is a `span`.
+Although in fact it could just be `span<int, dynamic_extent>`, i.e. the same as the original type of `s`. This is also true for other input types that are "subrange-y" and it would feel natural to preserve the original type if only the size of the "subrange" is changed, i.e. `s | view::drop(1) | view::take(3)` should be equivalent to `s.subspan(1, 3)` if `s` is a `span`.
 
-We propose that `view::drop` and `view::take` return a range of the same type as the input type and not return a nested type if the input is a *forwarding-range* that can be constructed from a `ranges::subrange` over its own adjusted iterator and sentinel. This includes:
+We propose that `view::drop` and `view::take` return a range of the same type as the input type (and not return a nested type) if the input is a *forwarding-range* that can be constructed from a `ranges::subrange` over its own (adjusted) iterator and sentinel. This includes:
   * a `span` of dynamic extent;
   * a `basic_string_view`;
   * a `ranges::subrange` that models `ranges::RandomAccessRange` and `ranges::SizedRange`
 
 We also propose that the `view::counted` range factory return a `span` of dynamic extent (instead of `ranges::subrange`) if the iterator passed to it models `ContiguousIterator`.
 
-The proposed changes will strongly reduce the amount of template instantiation in situations where `view::drop` and `view::take` are applied repeatedly.
-They increase the integration of the view machinery from `ranges` with the views created in the standard independently (`span` and `basic_string_view`).
-And they improve the teachability and learnability of views in general, because some of the simplest view operations now return simpler types and behave as the already documented member functions.
+The proposed changes will strongly reduce the amount of template instantiation in situations where `view::drop` and `view::take` are applied repeatedly. They increase the integration of the view machinery from `ranges` with the views created in the standard independently (`span` and `basic_string_view`). And they improve the teachability and learnability of views in general, because some of the simplest view operations now return simpler types and behave as the already documented member functions.
 
 ## Impact on the Standard
 
@@ -51,15 +45,14 @@ This proposal includes changes to
   * the current draft standard
   * [P1035](https://wg21.link/p1035) (most of it currently @ LWG)
 
+All proposed changes are library changes and none of the proposed changes affect the published international standard.
+
+The proposal targets C++20, because applying these changes afterwards would be breaking.
+
 The currently proposed wording changes depends on the following proposals:
 
   * [P1391](https://wg21.link/p1391) Range constructor for `std::string_view`
   * [P1394](https://wg21.link/p1394) Range constructor for `std::span`
-
-All proposed changes are library changes and none of the proposed changes
-affect the published international standard.
-
-The proposal targets C++20, because applying these changes afterwards would be breaking.
 
 ## Design Decisions
 
@@ -74,8 +67,7 @@ The added flexibility of the adaptor approach should be seen as a feature.
 
 While specialisations of e.g. `ranges::take_view` provide a `base()` member function that allows accessing the underlying range, this is not true for `span` or the other return types that we are proposing.
 However, since the underlying range is of the same type as the returned range, we see little value in re-transforming the range to its original type.
-It should also be noted that this "feature" (a `base()` member function) is provided by some of the views in the draft standard, but it is not a part of the general view design and it cannot be relied on in generic contexts and combinations with other views.
-No parts of the standard currently make use of it.
+It should also be noted that this "feature" (a `base()` member function) is provided only by some of the views in the draft standard and is not a part of the general view design. It cannot be relied on in generic contexts and combinations with other views and no parts of the standard currently make use of it.
 
 ### Stronger proposals
 
@@ -88,7 +80,6 @@ It is, however, possible that future more refined concepts would no longer be mo
 For this reason Casey Carter argued against changing `view::all` and it was dropped from this proposal.
 
 [The type erasure proposed for `view::take` and `view::drop` does not suffer from this uncertainty, because we are preserving the exact input type.]
-
 
 ## Technical Specifications
 
