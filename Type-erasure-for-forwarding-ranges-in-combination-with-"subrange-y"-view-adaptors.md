@@ -9,7 +9,7 @@
 
 ## Introduction
 
-The current draft standard introduces many range adaptor objects [24.7]. Upon invocation, most of these return a type that is specified together with the adaptor, e.g. `view::take` returns a specialization of `ranges::take_view`. Chaining multiple adaptors thus leads to an increasingly nested type. This proposal suggests avoiding nested return types when the input is a view that already represents a "subrange" and it suffices to change the "bounds".
+The current draft standard introduces many range adaptor objects [24.7]. Upon invocation, most of these return a type that is specified together with the adaptor, e.g. `view::take` returns a specialization of `ranges::take_view`. Chaining multiple adaptors thus leads to an increasingly nested type. This proposal suggests avoiding nested return types when the input is a view that already represents a "subrange" and it suffices to "change the bounds".
 
 ## Motivation and Scope
 
@@ -118,9 +118,11 @@ Changes to `view::drop` (§4 of [P1035](https://wg21.link/p1035))
 + - Otherwise view::drop(E, F) is ill-formed.
 ```
 
+These wording changes depend on [P1391](https://wg21.link/p1391) & [P1394](https://wg21.link/p1394) which elegantly unify the interfaces of all affected types. Our changes could be adapted to work without, but it would be a lot less pretty.
+
 ## Acknowledgements
 
-Thanks to Casey Carter, Eric Niebler and Barry Revzin for feedback on the proposal.
+Thanks to Casey Carter, Eric Niebler, Barry Revzin and Corentin Jabot for feedback on the proposal.
 
 ## References
 
