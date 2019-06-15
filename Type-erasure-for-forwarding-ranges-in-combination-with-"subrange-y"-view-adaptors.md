@@ -1,9 +1,8 @@
 
-| Foo               | Bar                                               |
+| Key               | Value                                             |
 |-------------------|---------------------------------------------------|
-| Document Number:  | tba                                               |
+| Document Number:  | D1739                                             |
 | Date:             | 2019-06-12                                        |
-| Project:          | Programming Language C++, Library Working Group   |
 | Reply-To:         | Hannes Hauswedell (h2 AT fsfe.org)                |
 | Audience:         | LEWG                                              |
 
