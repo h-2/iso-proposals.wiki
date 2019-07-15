@@ -1,10 +1,25 @@
 
 | Key               | Value                                             |
 |-------------------|---------------------------------------------------|
-| Document Number:  | D1739                                             |
-| Date:             | 2019-06-12                                        |
+| Document Number:  | D1739R1                                           |
+| Date:             | 2019-07-15                                        |
 | Reply-To:         | Hannes Hauswedell (h2 AT fsfe.org)                |
-| Audience:         | LEWG                                              |
+| Audience:         | LWG                                               |
+
+## Revision History
+
+### R1
+
+1. In the changes for `view::take` and `view::drop`, also consider constructors of the input type that take iterator and sentinel as arguments (instead of just a constructor that takes a subrange over the two).
+   This enables us to act on such types that don't provide the range-constructor (e.g. unclear for `basic_string_view`, in general single-argument constructors are unpopular...).
+   If both constructors are available we prefer the (iterator, sentinel)-constructor to avoid unnecessarily instantiating the subrange-template.
+2. We have added such an (iterator, sentinel)-constructor to `ranges::empty` view so that it becomes one of the types that benefit from the changes to `view::take` and `view::drop`.
+
+These changes were approved by LEWG as part of the discussion of R0.
+
+### R0
+
+First revision.
 
 ## Introduction
 
@@ -32,6 +47,7 @@ We propose that `view::drop` and `view::take` return a range of the same type as
   * a `span` of dynamic extent;
   * a `basic_string_view`;
   * a `ranges::subrange` that models `ranges::RandomAccessRange` and `ranges::SizedRange`
+  * a `ranges::empty_view` (proposed in this paper)
 
 We also propose that the `view::counted` range factory return a `span` of dynamic extent (instead of `ranges::subrange`) if the iterator passed to it models `ContiguousIterator`.
 
@@ -53,6 +69,9 @@ The currently proposed wording changes depends on the following proposals:
   * [P1391](https://wg21.link/p1391) Range constructor for `std::string_view`
   * [P1394](https://wg21.link/p1394) Range constructor for `std::span`
 
+[D1664](https://thephd.github.io/vendor/future_cxx/papers/d1664.html) defines concepts that this proposal could use to specify its behaviour more elegantly.
+It generalises the notion of `reconstructible-ranges` and make more ranges "reconstructible" that can then benefit from the optimisations/fixes described here.
+
 ## Design Decisions
 
 ### Possible objections to this proposal
@@ -60,7 +79,7 @@ The currently proposed wording changes depends on the following proposals:
 Following this proposal means that it will not hold any longer that *"the expression `view::take(E, F)` is expression-equivalent to `take_­view{E, F}`"*, i.e. the adaptor has behaviour that is distinct from the associated view class template.
 This may be a source of confusion, however by design of the current view machinery users are expected to interact with "the view" almost exclusively through the adaptor/factory object.
 And this is not the first proposal to define such specialised behaviour of an adaptor depending on its input:
-[P1252](https://wg21.link/P1252) modified `view::reverse` to "undo" the previous reversal when passed a type that already
+[P1252](https://wg21.link/P1252) (accepted) modified `view::reverse` to "undo" the previous reversal when passed a type that already
 is a specialisation of `ranges::reverse_view` (instead of "applying" it a second time).
 The added flexibility of the adaptor approach should be seen as a feature.
 
@@ -75,14 +94,14 @@ This proposal originally included also changing `view::all` to type-erase `basic
 Changing `view::all` in this manner would have a much stronger type-erasing effect, e.g. `s | view::drop(1) | view::take(3)` would return a `span`, independent of whether s is a `span`, a `vector` or an `array`.
 
 This form of type erasure would preserve all range concepts currently defined.
-It is, however, possible that future more refined concepts would no longer be modeled by an input type erased in the above fashion.
+It is, however, possible that future more refined concepts would no longer be modelled by an input type erased in the above fashion.
 For this reason Casey Carter argued against changing `view::all` and it was dropped from this proposal.
 
 [The type erasure proposed for `view::take` and `view::drop` does not suffer from this uncertainty, because we are preserving the exact input type.]
 
 ## Technical Specifications
 
-Changes to `view::counted` (24.7.9):
+### Changes to `view::counted` (§24.7.9):
 
 ```diff
  The name view::counted denotes a customization point object. Let E and F be expressions, and let T be decay_­t<decltype((E))>. Then the expression view::counted(E, F) is expression-equivalent to:
@@ -93,35 +112,80 @@ Changes to `view::counted` (24.7.9):
   - Otherwise, view::counted(E, F) is ill-formed. [ Note: This case can result in substitution failure when view::counted(E, F) appears in the immediate context of a template instantiation. — end note]
 ```
 
-Changes to `view::take` (24.7.6.4):
+### Changes to `view::take` (§24.7.6.4):
 
 ```diff
  The name view::take denotes a range adaptor object.
 - For some subexpressions E and F, the expression view::take(E, F) is expression-equivalent to take_­view{E, F}.
 + Let E and F be expressions, and let T be remove_cvref_t<decltype((E))>.
 + Then the expression view::take(E, F) is expression-equivalent to:
++ - T{ranges::begin(E), ranges::begin(E) + min<iter_­difference_­t<iterator_t<decltype((E))>>>(ranges::size(E), F)} if that is well-formed and T models forwarding-range.
 + - T{ranges::subrange{ranges::begin(E), ranges::begin(E) + min<iter_­difference_­t<iterator_t<decltype((E))>>>(ranges::size(E), F)}} if that is well-formed and T models forwarding-range.
 + - ranges::take_­view{E, F} if that is well-formed.
 + - Otherwise view::take(E, F) is ill-formed.
 ```
 
-Changes to `view::drop` (§4 of [P1035](https://wg21.link/p1035))
+These wording changes depend on [P1391](https://wg21.link/p1391) & [P1394](https://wg21.link/p1394) – however the range constructors are no longer required, because we look for (iterator, sentinel)-constructors, too.
+
+### Changes to `view::drop` (§4 of [P1035](https://wg21.link/p1035))
 
 ```diff
  The name view::drop denotes a range adaptor object. 
 - For some subexpressions E and F, the expression view::drop(E, F) is expression-equivalent to drop_­view{E, F}.
 + Let E and F be expressions, and let T be remove_cvref_t<decltype((E))>.
 + Then, the expression view::drop(E, F) is expression-equivalent to:
++ - T{ranges::begin(E) + min<iter_­difference_­t<iterator_t<decltype((E))>>>(ranges::size(E), F), ranges::end(E)} if that is well-formed and T models forwarding-range.
 + - T{ranges::subrange{ranges::begin(E) + min<iter_­difference_­t<iterator_t<decltype((E))>>>(ranges::size(E), F), ranges::end(E)}} if that is well-formed and T models forwarding-range.
 + - ranges::drop_­view{E, F} if that is well-formed.
 + - Otherwise view::drop(E, F) is ill-formed.
 ```
 
-These wording changes depend on [P1391](https://wg21.link/p1391) & [P1394](https://wg21.link/p1394) which elegantly unify the interfaces of all affected types. Our changes could be adapted to work without, but it would be a lot less pretty.
+These wording changes depend on [P1391](https://wg21.link/p1391) & [P1394](https://wg21.link/p1394) – however the range constructors are no longer required, because we look for (iterator, sentinel)-constructors, too.
+
+### Changes to `empty_view`
+
+The following changes make `ranges::empty_view` a type that gets special treatment from `view::take` and `view::drop`.
+
+In §24.6.1.2:
+```diff
+namespace std::ranges {
+  template<class T>
+    requires is_object_v<T>
+  class empty_view : public view_interface<empty_view<T>> {
+  public:
+
++    constexpr empty_view() noexcept = default;
++    constexpr empty_view(T* first, T* last) noexcept;
+
+    static constexpr T* begin() noexcept { return nullptr; }
+    static constexpr T* end() noexcept { return nullptr; }
+    static constexpr T* data() noexcept { return nullptr; }
+    static constexpr ptrdiff_t size() noexcept { return 0; }
+    static constexpr bool empty() noexcept { return true; }
+
+    friend constexpr T* begin(empty_view) noexcept { return nullptr; }
+    friend constexpr T* end(empty_view) noexcept { return nullptr; }
+  };
+}
+
+```
+
+And add 24.6.1.3
+
+```diff
++24.6.1.3 Constructors [range.empty.cons]
++
++empty_view(T* first, T* last) noexcept;
++
++1 Expects: first == nullptr and last == nullptr.
++
++2 Effects: none.
+```
 
 ## Acknowledgements
 
 Thanks to Casey Carter, Eric Niebler, Barry Revzin and Corentin Jabot for feedback on the proposal.
+Many thanks to JeanHeyd Meneide for alerting me to and involving me in D1664 which would solve some of the things described here more elegantly (and more generically).
 
 ## References
 
@@ -129,3 +193,4 @@ Thanks to Casey Carter, Eric Niebler, Barry Revzin and Corentin Jabot for feedba
   * [P1035](https://wg21.link/p1035) Ranges Design Cleanup
   * [P1391](https://wg21.link/p1391) Range constructor for `std::string_view`
   * [P1394](https://wg21.link/p1394) Range constructor for `std::span`
+  * [D1664](https://thephd.github.io/vendor/future_cxx/papers/d1664.html) Reconstructible Ranges
