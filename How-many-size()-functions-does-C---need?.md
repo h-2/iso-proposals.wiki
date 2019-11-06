@@ -52,8 +52,8 @@ This is the current proposal:
 
 |             | `.size()` or `end() - begin()`         |
 |-------------|----------------------------------------|
-|  unsigned † | `std::size()`, `std::ranges::size()`   |
-| signed      | `std::ssize()`, `std::ranges::ssize()  |
+|  unsigned   | `std::size()`, `std::ranges::size()`   |
+| signed      | `std::ssize()`, `std::ranges::ssize()` |
 
 The discussion in LEWG also proposed the following other "solutions":
 
