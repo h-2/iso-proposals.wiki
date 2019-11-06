@@ -63,6 +63,7 @@ The discussion in LEWG also proposed the following other "solutions":
 
 3. **Don't add `std::ranges::ssize()` and remove `std::ssize()`.** This creates some consistency with regard to the absence of any signed size function. It doesn't solve the second inconsistency above. It is likely to decrease consensus in plenary.
 
+4. **Don't add `std::ranges::ssize()`, but re-define `std::ssize()` in terms of `std::ranges::size()` instead of `std::size`.** It solves the problem of a lacking ssize for all ranges. However it increases inconsistency within `std::`. And it does not solve the second inconsistency.
 
 # Wording
 
