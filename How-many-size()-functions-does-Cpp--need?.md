@@ -61,9 +61,11 @@ The discussion in LEWG also proposed the following other "solutions":
 
 2. **Only add `std::ranges::ssize()`, don't touch `std::size()` and `std::ssize()`.** Less invasive, but only fixes the first inconsistency.
 
-3. **Don't add `std::ranges::ssize()` and remove `std::ssize()`.** This creates some consistency with regard to the absence of any signed size function. It doesn't solve the second inconsistency above. It is likely to decrease consensus in plenary.
+3. **Don't add `std::ranges::ssize()` and remove `std::ssize()`.** This creates some consistency with regard to the absence of any signed size function. It doesn't solve the second inconsistency above. 
 
-4. **Don't add `std::ranges::ssize()`, but re-define `std::ssize()` in terms of `std::ranges::size()` instead of `std::size`.** It solves the problem of a lacking ssize for all ranges. However it increases inconsistency within `std::`. And it does not solve the second inconsistency.
+4. **Don't add `std::ranges::ssize()`, but re-define `std::ssize()` in terms of `std::ranges::size()` instead of `std::size`.** It solves the problem of a lacking ssize for all ranges. However, it increases inconsistency within `std::`. And it does not solve the second inconsistency.
+
+If there is no consensus to accept this proposal as a whole, I would still suggest doing option 2. Option3 would be possible, too, but is likely to decrease consensus in plenary.
 
 # Wording
 
@@ -77,7 +79,7 @@ The discussion in LEWG also proposed the following other "solutions":
 -  Returns: N.
 
 +template <class C> constexpr auto size(C&& c) -> decltype(std::ranges::size(std::forward<C>(c)));
-+  Returns: std::ranges::size(std::forward<C>(c))
++  Returns: std::ranges::size(std::forward<C>(c)).
 
 -template<class C> constexpr auto ssize(const C& c)
 -  -> common_type_t<ptrdiff_t, make_signed_t<decltype(c.size())>>;
@@ -87,14 +89,14 @@ The discussion in LEWG also proposed the following other "solutions":
 -Returns: N.
 
 +template <class C> constexpr auto ssize(C&& c) -> decltype(std::ranges::ssize(std::forward<C>(c)));
-+  Returns: std::ranges::ssize(std::forward<C>(c))
++  Returns: std::ranges::ssize(std::forward<C>(c)).
 ```
 
 Introduce new § 24.3.10 after `§24.3.9 ranges::size`
 ```diff
 +24.3.10 ranges::ssize
 +
-+The name ssize denotes a customization point object. The expression ranges​::s​size(E) for some subexpression E with type T is expression-equivalent to:
++The name ssize denotes a customization point object([customization.point.object]). The expression ranges​::s​size(E) for some subexpression E with type T is expression-equivalent to:
 + - static_cast<common_type_t<ptrdiff_t, make_signed_t<decltype(ranges::size(E))>>>(ranges::size(E)) if that is valid.
 + - Otherwise, ranges::ssize(E) is ill-formed.
 ```
