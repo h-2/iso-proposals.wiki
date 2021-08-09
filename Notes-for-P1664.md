@@ -57,14 +57,3 @@ reconstruct(iterator first, iterator last) noexcept
 I assume here that namespace-qualifying the type results in CTAD and a different type from the one that is injecting the friend, but I am not 100% sure about this.
 
 We could constrain these to only be defined if the iterator and sentinel types differ.
-
-## Questions regarding range_iterator_reconstructible_range
-
-Is the `range` parameter the range **before** reconstruction (i.e. its begin and end are different from first and last) or **after** reconstruction (its begin and at are first and last).
-
-The second `reconstruct()` overload for subrange seems to indicate the latter (it assumes that the size of `range` is the size of the reconstructed range), *but* the changes to `views::take()` and `views::drop()` seem to indicate the former, because the range before taking/dropping is passed as the range argument. In combination this means, that passing a subrange with StoreSize of 5 to `views::take(3)` will result in subrange with StoreSize 5 although the range actually is of size 3.
-
-## Typos / minor things
-
-* The return type of reconstruct for `basic_string_view` should be `basic_string_view` and not `basic_string` I think
-* The first overload of reconstruct for subrange needs to be changed to always return a subrange without StoreSize as it can never provide the size.
