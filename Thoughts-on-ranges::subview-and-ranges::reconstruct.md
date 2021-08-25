@@ -2,9 +2,11 @@ Ok, so this is rather radical change. I would propose having a `ranges::make_sub
 
 1. `ranges::make_subview(range_t, it_t, it_t/sen_t)` as a customisation point that behaves similar to the previously conceived `ranges::reconstruct(range_t, it_t, it_t/sen_t)`. I would only give it a "fallback" for borrowed_ranges and I would give it a specialisation for certain contiguous ranges (see below).
 
-2. `ranges::make_subview(range_t, size_t, size_t)` as a CPO that defaults to the respective implementations of `ranges::make_view(range_t, it_t, it_t/sen_t)` but can be customised.
+2. `ranges::make_subview(range_t, size_t, size_t)` as a CPO that defaults to the respective implementations of `ranges::make_view(range_t, it_t, it_t/sen_t)`.
 
 Note that it could also be called `ranges::subview` but I think this can easily be confused with `ranges::subrange` which incidentally is also a view. "make_subview" clearly indicates that it is a function that returns a new object.
+
+The concept `ranges::subviewable(rng, a, b)` would be true if a call to `ranges::make_subview(rng, a, b)` is valid. [a and b are parameters of any type]
 
 ## `ranges::subview(range_t, it_t, it_t/sen_t)` CPO
 
@@ -31,7 +33,7 @@ auto subview(Rng &&, It it, Sen sen)
 Note that we do not check whether `Sen` is the sentinel type of `Rng`, only that it is a sentinel type for `It`. This allows calling this CPO with two iterators even when the range is not common.
 
 Custom behaviour for standard library types (as described in D1664 plus some):
-* `string const` → `string_view` (also for mutable string?)
+* `string const` lvalue → `string_view` (also for mutable string?)
 * `string_view` → `string_view`
 * `span` is handled by generic case
 * `ranges::subrange` is handled by generic case (or do we want contiguous subrange to be returned as subrange and not span?)
@@ -50,8 +52,8 @@ template <ranges::borrowed_range Rng>
     requires (ranges::random_access_range<Rng> && ranges::sized_range<Rng>)
 auto make_subview(Rng && rng, size_t front, size_t back)
 {
-    front = std::min(back, ranges::size(rng));
-    back = std::min(back, ranges::size(rng));
+    front = min(front, ranges::size(rng));
+    back = min(back, ranges::size(rng));
     return ranges::make_subview(forward<Rng>(rng), ranges::begin(rng) + front, ranges::begin(rng) + back);
 }
 ```
@@ -67,3 +69,6 @@ the following adaptors/views get changed to return `ranges::subview()` if possib
 
 ## Further thoughts
 
+I would actually like to see a `ranges::make_view(Rng)` customisation point that defaults to copying/fwding views and `ranges::make_subview(rng, begin(rng), end(rng))` otherwise. 
+And I would like this to be considered by `views::all()` before anything else.
+But this is much more radical and maybe worth exploring separately.
