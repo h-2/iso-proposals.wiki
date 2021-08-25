@@ -16,7 +16,7 @@ template <ranges::borrowed_range Rng>
     requires (ranges::contiguous_range<Rng> &&
               same_as<It, ranges::range_iterator_t<Rng>> &&
               sized_sentinel_for<Sen, It>)
-auto subview(Rng &&, It it, Sen sen)
+auto make_subview(Rng &&, It it, Sen sen)
 {
     return span{&*it, sen - it};
 }
@@ -24,7 +24,7 @@ auto subview(Rng &&, It it, Sen sen)
 template <ranges::borrowed_range Rng>
     requires (same_as<It, ranges::range_iterator_t<Rng>> &&
               sentinel_for<Sen, It>)
-auto subview(Rng &&, It it, Sen sen)
+auto make_subview(Rng &&, It it, Sen sen)
 {
     return ranges::subrange{it, sen};
 }
@@ -45,7 +45,7 @@ Custom behaviour for standard library types (as described in D1664 plus some):
 
 ## `ranges::subview(range_t, size_t, size_t)` CPO
 
-This CPO with the following implementation:
+A CPO with the following implementation:
 
 ```cpp
 template <ranges::borrowed_range Rng>
