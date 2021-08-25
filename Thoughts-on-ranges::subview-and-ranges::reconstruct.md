@@ -1,4 +1,4 @@
-Ok, so this is rather radical change. I would propose having a `ranges::make_subview()` CPO with the following properties:
+Ok, so this is rather big change. I would propose having a `ranges::make_subview()` CPO with the following properties:
 
 1. `ranges::make_subview(range_t, it_t, it_t/sen_t)` as a customisation point that behaves similar to the previously conceived `ranges::reconstruct(range_t, it_t, it_t/sen_t)`. I would only give it a "fallback" for borrowed_ranges and I would give it a specialisation for certain contiguous ranges (see below).
 
