@@ -8,6 +8,15 @@ Note that it could also be called `ranges::subview` but I think this can easily 
 
 The concept `ranges::subviewable(rng, a, b)` would be true if a call to `ranges::make_subview(rng, a, b)` is valid. [a and b are parameters of any type]
 
+## Important changes over the reconstruct paper
+
+* More general utility that gives a subview of another range.
+* This includes non-views, e.g. `std::vector<int> &` → `std::span<int>`.
+* There is no requirement that the returned type be the same is the input type; although this will be the case for *most* views passed to this function.
+* Covers only the (range, it, sen)-capability of the reconstruct paper.
+* Adds convenience interface with integers, e.g. `ranges::make_subview(vec, 7, 42)`.
+* Only one user-facing customisation point.
+
 ## `ranges::subview(range_t, it_t, it_t/sen_t)` CPO
 
 Default implementations:
@@ -52,8 +61,8 @@ template <ranges::borrowed_range Rng>
     requires (ranges::random_access_range<Rng> && ranges::sized_range<Rng>)
 auto make_subview(Rng && rng, size_t front, size_t back)
 {
-    front = min(front, ranges::size(rng));
     back = min(back, ranges::size(rng));
+    front = min(front, back);
     return ranges::make_subview(forward<Rng>(rng), ranges::begin(rng) + front, ranges::begin(rng) + back);
 }
 ```
