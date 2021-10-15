@@ -30,18 +30,18 @@ auto make_subview(Rng &&, It it, Sen sen)
 }
 
 template <ranges::borrowed_range Rng>
-    requires (ranges::contiguous_range<Rng> &&
-              same_as<It, ranges::range_iterator_t<Rng>> &&
-              sized_sentinel_for<Sen, It>)
+    requires (same_as<It, ranges::range_iterator_t<Rng>> &&
+              sized_sentinel_for<Sen, It> &&
+              ranges::contiguous_range<Rng>)
 auto make_subview(Rng &&, It it, Sen sen)
 {
     return span(it, sen);
 }
 
 template <ranges::borrowed_range Rng>
-    requires (ranges::contiguous_range<Rng> &&
-              same_as<It, ranges::range_iterator_t<Rng>> &&
+    requires (same_as<It, ranges::range_iterator_t<Rng>> &&
               sized_sentinel_for<Sen, It> &&
+              ranges::contiguous_range<Rng> &&
               std::same_as<std::ranges::range_reference_t<Rng>, char const &>)
 auto make_subview(Rng &&, It it, Sen sen)
 {
@@ -51,11 +51,13 @@ auto make_subview(Rng &&, It it, Sen sen)
 
 Note that we do not check whether `Sen` is the sentinel type of `Rng`, only that it is a sentinel type for `It`. This allows calling this CPO with two iterators even when the range is not common.
 
-Custom behaviour for standard library types (as described in D1664 plus some):
-* `string const` lvalue is handled by generic case
-* `string_view` is handled by generic case
-* `span` is handled by generic case
-* `ranges::subrange` is handled by generic case
+The generic cases above already do the right thing for the following inputs:
+* `string const` → `string_view`
+* `string_view` → `string_view`e
+* `span` → `span` (in most cases, see below)
+* `ranges::subrange` → `ranges::subrange`  (in most cases, see below)
+
+The following standard library types would get custom behaviour (as described in D1664 plus some):
 * `ranges::empty_view` → `ranges::empty_view`
 * `ranges::iota_view` → `ranges::iota_view` (can we make this work for all iota_views?)
 * `ranges::transform_view` over subviewable range → `ranges::transform_view` over subview
