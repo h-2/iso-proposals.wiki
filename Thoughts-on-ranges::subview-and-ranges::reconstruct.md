@@ -4,7 +4,7 @@ Ok, so this is rather big change. I would propose having a `ranges::make_subview
 
 2. `ranges::make_subview(range_t, size_t, size_t)` as a CPO that defaults to the respective implementations of `ranges::make_view(range_t, it_t, it_t/sen_t)`.
 
-Note that it could also be called `ranges::subview` but I think this can easily be confused with `ranges::subrange` which incidentally is also a view. "make_subview" clearly indicates that it is a function that returns a new object.
+Note that it could also be called `ranges::subview` but I think this can easily be confused with `ranges::subrange` which incidentally is also a view. "make_subview" clearly indicates that it is a function (object) that returns a new object.
 
 The concept `ranges::subviewable(rng, a, b)` would be true if a call to `ranges::make_subview(rng, a, b)` is valid. [a and b are parameters of any type]
 
