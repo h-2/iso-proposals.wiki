@@ -22,35 +22,47 @@ The concept `ranges::subviewable(rng, a, b)` would be true if a call to `ranges:
 Default implementations:
 ```cpp
 template <ranges::borrowed_range Rng>
+    requires (same_as<It, ranges::range_iterator_t<Rng>> &&
+              sentinel_for<Sen, It>)
+auto make_subview(Rng &&, It it, Sen sen)
+{
+    return ranges::subrange(it, sen);
+}
+
+template <ranges::borrowed_range Rng>
     requires (ranges::contiguous_range<Rng> &&
               same_as<It, ranges::range_iterator_t<Rng>> &&
               sized_sentinel_for<Sen, It>)
 auto make_subview(Rng &&, It it, Sen sen)
 {
-    return span{&*it, sen - it};
+    return span(it, sen);
 }
 
 template <ranges::borrowed_range Rng>
-    requires (same_as<It, ranges::range_iterator_t<Rng>> &&
-              sentinel_for<Sen, It>)
+    requires (ranges::contiguous_range<Rng> &&
+              same_as<It, ranges::range_iterator_t<Rng>> &&
+              sized_sentinel_for<Sen, It> &&
+              std::same_as<std::ranges::range_reference_t<Rng>, char const &>)
 auto make_subview(Rng &&, It it, Sen sen)
 {
-    return ranges::subrange{it, sen};
+    return string_view(it, sen);
 }
 ```
 
 Note that we do not check whether `Sen` is the sentinel type of `Rng`, only that it is a sentinel type for `It`. This allows calling this CPO with two iterators even when the range is not common.
 
 Custom behaviour for standard library types (as described in D1664 plus some):
-* `string const` lvalue → `string_view` (also for mutable string?)
-* `string_view` → `string_view`
+* `string const` lvalue is handled by generic case
+* `string_view` is handled by generic case
 * `span` is handled by generic case
-* `ranges::subrange` is handled by generic case (or do we want contiguous subrange to be returned as subrange and not span?)
+* `ranges::subrange` is handled by generic case
 * `ranges::empty_view` → `ranges::empty_view`
-* `ranges::iota_view` → `ranges::iota_view` (would this work for all?)
+* `ranges::iota_view` → `ranges::iota_view` (can we make this work for all iota_views?)
 * `ranges::transform_view` over subviewable range → `ranges::transform_view` over subview
 * `ranges::elements_view` over subviewable range → `ranges::elements_view` over subview
 * `ranges::take_view` and `ranges::drop_view` over subviewable range → just subview or respective view over subview?
+
+One thing to discuss is whether we want this CPO to return the same view if the input is a view, e.g. `span<char const> → span<char const>` or to return a more specialised view, e.g. `span<char const> → string_view`. Arguments can be made for either behaviour, i.e. trying to preserve the view type because we assume programmer intent for this specific type VS a more predictable, generic behaviour.
 
 ## `ranges::subview(range_t, size_t, size_t)` CPO
 
@@ -67,7 +79,7 @@ auto make_subview(Rng && rng, size_t front, size_t back)
 }
 ```
 
-This automatically adds custom behaviour for the standard library types customised above. I currently see no use-cases where this needs to be customisable and would propose only giving it this behaviour for now. Should we find cases where it is advantageous to customise this independently of the (it, sen)-version, we can open it to this behaviour later.
+This automatically adds custom behaviour for the standard library types listed above. I currently see no use-cases where this needs to be customisable and would propose only giving it this behaviour for now. Should we find cases where it is advantageous to customise this independently of the (it, sen)-version, we can open it later.
 
 ## Changes to other entities
 
@@ -78,6 +90,5 @@ the following adaptors/views get changed to return `ranges::subview()` if possib
 
 ## Further thoughts
 
-I would actually like to see a `ranges::make_view(Rng)` customisation point that defaults to copying/fwding views and `ranges::make_subview(rng, begin(rng), end(rng))` otherwise. 
-And I would like this to be considered by `views::all()` before anything else.
-But this is much more radical and maybe worth exploring separately.
+I would be possible to add a `ranges::make_view(Rng)` customisation point that defaults to copying/fwding views and `ranges::make_subview(rng, begin(rng), end(rng))` otherwise. 
+This could be considered by `views::all()` to plug this mechanism into most view pipelines.
