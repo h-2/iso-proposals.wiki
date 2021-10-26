@@ -2,7 +2,7 @@ I propose having a `ranges::make_subview()` CPO with the following properties:
 
 1. `ranges::make_subview(range_t, it_t, it_t/sen_t)` as a customisation point that behaves similar to the previously conceived `ranges::reconstruct(range_t, it_t, it_t/sen_t)`. It shall have a da default implementation for all borrowed_ranges, and I would give it a specialisation for certain contiguous ranges (see below).
 
-2. `ranges::make_subview(range_t, size_t, size_t)` as a CPO that resolves to the respective implementations of `ranges::make_view(range_t, it_t, it_t/sen_t)`.
+2. `ranges::make_subview(range_t, size_t, size_t)` as a CPO that resolves to the respective implementations of `ranges::make_subview(range_t, it_t, it_t/sen_t)`.
 
 Note that it could also be called `ranges::subview`, but I think this can easily be confused with `ranges::subrange` which incidentally is also a view. "make_subview" clearly indicates that it is a function (object) that returns a new object.
 
@@ -83,7 +83,7 @@ auto make_subview(Rng && rng, size_t front, size_t back)
 }
 ```
 
-This automatically adds custom behaviour for the standard library types listed above. I currently see no use-cases where this needs to be customisable and would propose only giving it this behaviour for now. Should we find cases where it is advantageous to customise this independently of the (it, sen)-version, we can open it later.
+This automatically adds custom behaviour for the standard library types listed above. I currently see no use-cases where this needs to be customisable and would propose only giving it this behaviour for now. Should we find cases where it is advantageous to customise this independently of the (it, sen)-version, we can open it up to user customisaton later.
 
 ## Changes to other entities
 
