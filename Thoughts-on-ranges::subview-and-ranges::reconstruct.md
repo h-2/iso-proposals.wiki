@@ -92,5 +92,6 @@ the following adaptors/views get changed to return `ranges::subview()` if possib
 
 ## Further thoughts
 
-I would be possible to add a `ranges::make_view(Rng)` customisation point that defaults to copying/fwding views and `ranges::make_subview(rng, begin(rng), end(rng))` otherwise. 
-This could be considered by `views::all()` to plug this mechanism into most view pipelines.
+It would be possible to add a `ranges::make_view(Rng)` customisation point that defaults to copying/fwding views and `ranges::make_subview(rng, begin(rng), end(rng))` otherwise. 
+
+`views::all()` could be changed to consider this CPO, so this mechanism would be plugged into most view pipelines.
