@@ -16,6 +16,8 @@ The concept `ranges::subviewable(rng, a, b)` would be true if a call to `ranges:
 * Covers only the (range, it, sen)-capability of the reconstruct paper.
 * Adds convenience interface with integers, e.g. `ranges::make_subview(vec, 7, 42)`.
 * Only one user-facing customisation point.
+* No statements or assumptions about something being the same type ("reconstructable").
+* If "reconstructability" is indeed required, one can check if the returned type is the same as the type passed to the CPO.
 
 ## `ranges::subview(range_t, it_t, it_t/sen_t)` CPO
 
