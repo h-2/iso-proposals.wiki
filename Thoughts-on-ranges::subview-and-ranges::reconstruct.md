@@ -1,10 +1,10 @@
-Ok, so this is rather big change. I would propose having a `ranges::make_subview()` CPO with the following properties:
+I propose having a `ranges::make_subview()` CPO with the following properties:
 
-1. `ranges::make_subview(range_t, it_t, it_t/sen_t)` as a customisation point that behaves similar to the previously conceived `ranges::reconstruct(range_t, it_t, it_t/sen_t)`. I would only give it a "fallback" for borrowed_ranges and I would give it a specialisation for certain contiguous ranges (see below).
+1. `ranges::make_subview(range_t, it_t, it_t/sen_t)` as a customisation point that behaves similar to the previously conceived `ranges::reconstruct(range_t, it_t, it_t/sen_t)`. It shall have a da default implementation for all borrowed_ranges, and I would give it a specialisation for certain contiguous ranges (see below).
 
-2. `ranges::make_subview(range_t, size_t, size_t)` as a CPO that defaults to the respective implementations of `ranges::make_view(range_t, it_t, it_t/sen_t)`.
+2. `ranges::make_subview(range_t, size_t, size_t)` as a CPO that resolves to the respective implementations of `ranges::make_view(range_t, it_t, it_t/sen_t)`.
 
-Note that it could also be called `ranges::subview` but I think this can easily be confused with `ranges::subrange` which incidentally is also a view. "make_subview" clearly indicates that it is a function (object) that returns a new object.
+Note that it could also be called `ranges::subview`, but I think this can easily be confused with `ranges::subrange` which incidentally is also a view. "make_subview" clearly indicates that it is a function (object) that returns a new object.
 
 The concept `ranges::subviewable(rng, a, b)` would be true if a call to `ranges::make_subview(rng, a, b)` is valid. [a and b are parameters of any type]
 
@@ -12,7 +12,7 @@ The concept `ranges::subviewable(rng, a, b)` would be true if a call to `ranges:
 
 * More general utility that gives a subview of another range.
 * This includes non-views, e.g. `std::vector<int> &` → `std::span<int>`.
-* There is no requirement that the returned type be the same is the input type; although this will be the case for *most* views passed to this function.
+* There is no requirement that the returned type be the same as the input type; although this will be the case for *most* views passed to this function.
 * Covers only the (range, it, sen)-capability of the reconstruct paper.
 * Adds convenience interface with integers, e.g. `ranges::make_subview(vec, 7, 42)`.
 * Only one user-facing customisation point.
@@ -53,7 +53,7 @@ Note that we do not check whether `Sen` is the sentinel type of `Rng`, only that
 
 The generic cases above already do the right thing for the following inputs:
 * `string const` → `string_view`
-* `string_view` → `string_view`e
+* `string_view` → `string_view`
 * `span` → `span` (in most cases, see below)
 * `ranges::subrange` → `ranges::subrange`  (in most cases, see below)
 
